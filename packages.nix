@@ -119,7 +119,7 @@
       rclone
       flatpak-builder
       appstream
-      quartus-prime-lite
+      # quartus-prime-lite
       ghdl
       verible
       usb-blaster-udev-rules
