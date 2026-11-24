@@ -109,6 +109,7 @@
       # User utils
       thunderbird
       pandoc
+      typst
       bulky
       gnuradio
       pavucontrol
