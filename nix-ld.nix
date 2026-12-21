@@ -7,7 +7,7 @@
       libpulseaudio
       stdenv.cc.cc
       # stdenv.cc.cc.lib
-      
+      wayland
       
       # Cake Wallet
       lz4

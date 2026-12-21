@@ -18,6 +18,27 @@
         "type": "github"
       }
     },
+    "hive": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797892244,
+        "narHash": "sha256-RZjWMbAzDh+dCa+JuVq/QLEIYmNvfmtD1ZnL/klva34=",
+        "ref": "refs/tags/v2.3.9001",
+        "rev": "5093d9a32d57b5d6a1e3ad89da7f4c74c2664617",
+        "revCount": 311,
+        "type": "git",
+        "url": "file:///opt/hive"
+      },
+      "original": {
+        "ref": "refs/tags/v2.3.9001",
+        "type": "git",
+        "url": "file:///opt/hive"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -235,6 +256,7 @@
     "root": {
       "inputs": {
         "clipboard-sync": "clipboard-sync",
+        "hive": "hive",
         "home-manager": "home-manager",
         "hyprland-qtutils": "hyprland-qtutils",
         "newpkgs": "newpkgs",

@@ -17,6 +17,10 @@
     };
     # musnix.url = "github:musnix/musnix";
     clipboard-sync.url = "github:dnut/clipboard-sync";
+    hive = {
+      url = "git+file:///opt/hive?ref=refs/tags/v2.3.9001";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs = {
@@ -32,6 +36,9 @@
         ./hosts/${host}/hardware-configuration.nix
         ./configuration.nix
         inputs.clipboard-sync.nixosModules.default
+      ] ++ nixpkgs.lib.optionals (host == "casablanca") [
+        inputs.hive.nixosModules.default
+        ./hive.nix
       ];
     });
   };
