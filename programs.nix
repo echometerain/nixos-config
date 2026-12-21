@@ -52,26 +52,62 @@
         # covers `zsh -ic ...`, which is interactive (so this file is sourced)
         # but has no terminal, so tmux would fail with "open terminal failed".
         if [[ $UID != 0 ]] && [ -t 0 ] && [ -t 1 ]; then
-          if [ "$(nmcli networking connectivity check)" != "none" -a ! -z "''${KITTY_PID+x}" ]; then
-              XKCD_JSON="$(curl -s https://xkcd.com/info.0.json)"
-              NUM="$(echo $XKCD_JSON | jq -r '.num')"
-              if [ "$(cat ~/.last_xkcd 2>/dev/null)" != "$NUM" ]; then
-                  echo $NUM > ~/.last_xkcd
-                  echo $XKCD_JSON | jq -r '.safe_title'
-                  kitten icat --align left "$(echo $XKCD_JSON | jq -r '.img')"
-                  echo $XKCD_JSON | jq -r '.alt'
-                  TMUX="blocked"
-              fi
-          fi
-
-          if [ "$TMUX" = "" ]; then
-              if [ ! -z "$(pidof kitty)" -a "$(pidof tmux)" != "" ]; then
-                  tmux attach-session
+          if [ -z "$TMUX" ]; then
+              # Outside tmux: hand this terminal straight to a session and let
+              # the greeter run inside the pane instead (see below).
+              #
+              # `-f` filters server-side for sessions with no attached client,
+              # so the first line is the lowest-numbered free session. Taking
+              # the lowest free one is what makes the stack work: closing the
+              # second terminal frees session 1, and the next terminal opened
+              # picks it back up with its windows and panes intact. Attaching
+              # only to free sessions is also what stops two kitty windows from
+              # mirroring each other, which a bare `tmux attach-session` does.
+              #
+              # `command` bypasses the oh-my-zsh tmux plugin's
+              # `alias tmux=_zsh_tmux_plugin_run`, which would otherwise
+              # substitute its own attach-or-create logic and collapse every
+              # terminal back onto a single session.
+              FREE_SESSION="$(command tmux ls -f '#{==:#{session_attached},0}' \
+                  -F '#{session_name}' 2>/dev/null | head -1)"
+              if [ -n "$FREE_SESSION" ]; then
+                  command tmux attach-session -t "$FREE_SESSION"
               else
-                  tmux
+                  command tmux new-session
               fi
-          elif [ "$TMUX" != "blocked" ]; then
-              fortune
+          else
+              # Inside tmux, so the comic draws into a pane and survives rather
+              # than being cleared by tmux starting up over it. `kitten icat`
+              # reaches kitty through the multiplexer via `allow-passthrough`
+              # (set in programs.tmux below).
+              #
+              # New windows and panes source this file too, and nmcli + curl are
+              # slow, so the cache file's mtime rate-limits the network probe to
+              # once every 30 minutes no matter how many panes get opened.
+              if [ ! -z "''${KITTY_PID+x}" ] \
+                  && [ -z "$(find ~/.last_xkcd -newermt '-30 minutes' 2>/dev/null)" ] \
+                  && [ "$(nmcli networking connectivity check)" = "full" ]; then
+                  XKCD_JSON="$(curl -s --max-time 5 https://xkcd.com/info.0.json)"
+                  NUM="$(echo $XKCD_JSON | jq -r '.num // empty' 2>/dev/null)"
+                  # Only trust a numeric id. A failed curl used to leave NUM
+                  # empty, which then got written to the cache and never matched
+                  # again, re-firing the greeter on every subsequent shell.
+                  if [[ "$NUM" == <-> ]]; then
+                      if [ "$(cat ~/.last_xkcd 2>/dev/null)" != "$NUM" ]; then
+                          echo $NUM > ~/.last_xkcd
+                          echo $XKCD_JSON | jq -r '.safe_title'
+                          kitten icat --align left "$(echo $XKCD_JSON | jq -r '.img')"
+                          echo $XKCD_JSON | jq -r '.alt'
+                      else
+                          touch ~/.last_xkcd
+                          fortune
+                      fi
+                  else
+                      fortune
+                  fi
+              else
+                  fortune
+              fi
           fi
         fi
 
@@ -113,6 +149,14 @@
         set -g repeat-time 1000
         set -g terminal-features 'xterm-kitty:RGB'
 
+        # Lets `kitten icat` (the xkcd greeter in programs.zsh) reach kitty's
+        # graphics protocol from inside a pane.
+        set -g allow-passthrough on
+        # KITTY_PID is not in the default update-environment list, so without
+        # this an attach from a different kitty window leaves the session
+        # holding the PID of whichever window first started the server.
+        set -ga update-environment KITTY_PID
+
 
         set -gF window-status-style "bg=#{@thm_surface_1},fg=#{@thm_fg}"
         set -gF window-status-current-style "bg=#{@thm_peach},fg=#{@thm_crust}"
@@ -141,6 +185,7 @@
       withUWSM = true;
     };
 
+    solaar.enable = true;
     kdeconnect.enable = true;
     openvpn3.enable = true;
     nm-applet.enable = true;

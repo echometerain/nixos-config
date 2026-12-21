@@ -42,7 +42,6 @@
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      jack.enable = true;
     };
 
     # Enable touchpad support (enabled default in most desktopManager).
@@ -71,9 +70,6 @@
 
     # Gnome keyring
     gnome.gnome-keyring.enable = true;
-
-    # Journald clean
-    journald.extraConfig = "SystemMaxUse=500M";
 
     # Hypr stuff
     # Disabled: no hypridle.conf exists anywhere, so it crash-loops on start.

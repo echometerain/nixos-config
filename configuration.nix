@@ -122,10 +122,7 @@
       enable = true;
     };
     # Logitech
-    logitech.wireless = {
-      enable = true;
-      enableGraphical = true;
-    };
+    logitech.wireless.enable = true;
 
     # Enable OpenGL
     graphics = {
@@ -213,7 +210,6 @@
     gnome-text-editor
     gnome-characters
     gnome-music
-    gnome-photos
     gnome-terminal
     gnome-tour
     hitori # sudoku game

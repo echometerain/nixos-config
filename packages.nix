@@ -127,14 +127,15 @@
       kmymoney
       thunar
       # inputs.claude-desktop.packages."${stdenv.hostPlatform.system}".claude-desktop
+      betterdiscord-installer
       claude-code
       opencode
       tuner
 
       # Misc apps
-      transmission_4-qt6
+      transmission_4-qt
       calibre
-      libreoffice-qt6-fresh
+      libreoffice
       proton-vpn
       inputs.zen-browser.packages."${stdenv.hostPlatform.system}".twilight
       google-chrome
@@ -181,16 +182,12 @@
       obsidian
       vale
       texlab
-      (texlive.combine {
-        inherit
-          (texlive)
-          scheme-medium
-          preprint
-          titlesec
-          enumitem
-          # fancyhdr
-          ;
-      })
+      (texliveSmall.withPackages (ps: with ps; [
+        preprint
+        titlesec
+        enumitem
+        # fancyhdr
+      ])) 
 
       # Misc tooling
       vscode
