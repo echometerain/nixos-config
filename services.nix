@@ -75,9 +75,6 @@
     # Disabled: no hypridle.conf exists anywhere, so it crash-loops on start.
     hypridle.enable = false;
 
-    # Clipboard sync
-    clipboard-sync.enable = true;
-    
     # Enable /usr/bin
     envfs.enable = true;
 
