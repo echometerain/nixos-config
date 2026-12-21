@@ -84,22 +84,37 @@
               # New windows and panes source this file too, and nmcli + curl are
               # slow, so the cache file's mtime rate-limits the network probe to
               # once every 30 minutes no matter how many panes get opened.
-              if [ ! -z "''${KITTY_PID+x}" ] \
-                  && [ -z "$(find ~/.last_xkcd -newermt '-30 minutes' 2>/dev/null)" ] \
-                  && [ "$(nmcli networking connectivity check)" = "full" ]; then
-                  XKCD_JSON="$(curl -s --max-time 5 https://xkcd.com/info.0.json)"
-                  NUM="$(echo $XKCD_JSON | jq -r '.num // empty' 2>/dev/null)"
-                  # Only trust a numeric id. A failed curl used to leave NUM
-                  # empty, which then got written to the cache and never matched
-                  # again, re-firing the greeter on every subsequent shell.
-                  if [[ "$NUM" == <-> ]]; then
-                      if [ "$(cat ~/.last_xkcd 2>/dev/null)" != "$NUM" ]; then
+              #
+              # Age of the cache in seconds; a missing file reads as epoch 0, so
+              # it probes once and then arms itself below. Deliberately not
+              # `find -newermt`: `find` here is bfs, which accepts only ISO 8601
+              # timestamps and errors out on relative ones like '-30 minutes',
+              # which silently disabled this rate limit entirely.
+              XKCD_AGE=$(( $(date +%s) - $(date -r ~/.last_xkcd +%s 2>/dev/null || echo 0) ))
+              if [ ! -z "''${KITTY_PID+x}" ] && [ "$XKCD_AGE" -gt 1800 ]; then
+                  # Arm the rate limit FIRST, before anything slow or fallible.
+                  # The limit is this file's mtime, so a missing file disables
+                  # it: every new shell and pane would re-run the probe below.
+                  # Creating it up front means a failed probe still backs off for
+                  # 30 minutes instead of retrying on every single prompt. The
+                  # id is only written once we have a real one, so an unreadable
+                  # cache just means the next comic shows late, never a stall.
+                  touch ~/.last_xkcd
+                  # Every external call here is bounded. These run in a tmux
+                  # pane during shell startup, so anything that blocks makes the
+                  # terminal look dead until it gives up.
+                  if [ "$(timeout 5 nmcli networking connectivity check 2>/dev/null)" = "full" ]; then
+                      XKCD_JSON="$(curl -s --max-time 5 https://xkcd.com/info.0.json)"
+                      NUM="$(echo $XKCD_JSON | jq -r '.num // empty' 2>/dev/null)"
+                      # Only trust a numeric id, so a failed fetch can never be
+                      # written to the cache as a value that matches nothing.
+                      if [[ "$NUM" == <-> ]] && [ "$(cat ~/.last_xkcd 2>/dev/null)" != "$NUM" ]; then
                           echo $NUM > ~/.last_xkcd
                           echo $XKCD_JSON | jq -r '.safe_title'
-                          kitten icat --align left "$(echo $XKCD_JSON | jq -r '.img')"
+                          timeout 10 kitten icat --align left \
+                              "$(echo $XKCD_JSON | jq -r '.img')"
                           echo $XKCD_JSON | jq -r '.alt'
                       else
-                          touch ~/.last_xkcd
                           fortune
                       fi
                   else
@@ -131,7 +146,6 @@
       enable = true;
       shortcut = "a";
       terminal = "screen-256color";
-      newSession = true;
       plugins = with pkgs.tmuxPlugins; [
         sensible
         vim-tmux-navigator

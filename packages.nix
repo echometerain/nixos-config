@@ -127,7 +127,6 @@
       kmymoney
       thunar
       # inputs.claude-desktop.packages."${stdenv.hostPlatform.system}".claude-desktop
-      betterdiscord-installer
       claude-code
       opencode
       tuner
