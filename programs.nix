@@ -14,7 +14,11 @@
         plugins = [
           "git"
           "colored-man-pages"
-          "tmux"
+          # Deliberately no "tmux": the plugin aliases tmux to its own wrapper,
+          # which runs `tmux -f <omz>/plugins/tmux/tmux.only.conf` instead of
+          # /etc/tmux.conf, so a hand-typed `tmux` got none of the config below
+          # (no C-a prefix, no catppuccin, no allow-passthrough). Dropping it
+          # also loses its ta/tl/tksv aliases.
           "you-should-use"
         ];
         customPkgs = with pkgs; [
@@ -22,6 +26,41 @@
           zsh-you-should-use
         ];
         preLoaded = ''
+          # The tmux autostart MUST stay above the instant prompt block below.
+          # Instant prompt does, in its generated cache:
+          #     exec ... 0<&$fd_null 1>$__p9k_instant_prompt_output
+          # i.e. it points stdin at /dev/null and stdout at a temp file for the
+          # rest of zshrc, restoring them only once the prompt is drawn. Run
+          # from interactiveShellInit, `[ -t 0 ]` and `[ -t 1 ]` are therefore
+          # both false and the autostart silently never fires -- and even
+          # without the tty test, tmux would inherit a /dev/null stdin and die
+          # with "open terminal failed". Here the fds are still the real tty.
+          #
+          # Guarded: /etc/zshrc is read by root's shell too, and the tty test
+          # also covers `zsh -ic ...`, which is interactive (so this file is
+          # sourced) but has no terminal.
+          if [[ $UID != 0 ]] && [ -z "$TMUX" ] && [ -t 0 ] && [ -t 1 ]; then
+              # `-f` filters server-side for sessions with no attached client,
+              # so the first line is the lowest-numbered free session. Taking
+              # the lowest free one is what makes the stack work: closing the
+              # second terminal frees session 1, and the next terminal opened
+              # picks it back up with its windows and panes intact. Attaching
+              # only to free sessions is also what stops two kitty windows from
+              # mirroring each other, which a bare `tmux attach-session` does.
+              #
+              # `command` is belt-and-braces: the oh-my-zsh tmux plugin that
+              # used to alias tmux to its own wrapper is no longer loaded (see
+              # ohMyZsh.plugins), and this runs before oh-my-zsh anyway, but it
+              # keeps the real binary in play if either ever changes.
+              FREE_SESSION="$(command tmux ls -f '#{==:#{session_attached},0}' \
+                  -F '#{session_name}' 2>/dev/null | head -1)"
+              if [ -n "$FREE_SESSION" ]; then
+                  command tmux attach-session -t "$FREE_SESSION"
+              else
+                  command tmux new-session
+              fi
+          fi
+
           typeset -g POWERLEVEL9K_INSTANT_PROMPT=quiet
           if [[ -r "''${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-''${(%):-%n}.zsh" ]]; then
             source "''${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-''${(%):-%n}.zsh"
@@ -47,35 +86,13 @@
         zstyle :bracketed-paste-magic paste-finish pastefinish
         ### Fix slowness of pastes
 
-        # Guarded: /etc/zshrc is read by root's shell too, and neither the xkcd
-        # greeter nor the tmux autostart should fire for root. The tty test
-        # covers `zsh -ic ...`, which is interactive (so this file is sourced)
-        # but has no terminal, so tmux would fail with "open terminal failed".
-        if [[ $UID != 0 ]] && [ -t 0 ] && [ -t 1 ]; then
-          if [ -z "$TMUX" ]; then
-              # Outside tmux: hand this terminal straight to a session and let
-              # the greeter run inside the pane instead (see below).
-              #
-              # `-f` filters server-side for sessions with no attached client,
-              # so the first line is the lowest-numbered free session. Taking
-              # the lowest free one is what makes the stack work: closing the
-              # second terminal frees session 1, and the next terminal opened
-              # picks it back up with its windows and panes intact. Attaching
-              # only to free sessions is also what stops two kitty windows from
-              # mirroring each other, which a bare `tmux attach-session` does.
-              #
-              # `command` bypasses the oh-my-zsh tmux plugin's
-              # `alias tmux=_zsh_tmux_plugin_run`, which would otherwise
-              # substitute its own attach-or-create logic and collapse every
-              # terminal back onto a single session.
-              FREE_SESSION="$(command tmux ls -f '#{==:#{session_attached},0}' \
-                  -F '#{session_name}' 2>/dev/null | head -1)"
-              if [ -n "$FREE_SESSION" ]; then
-                  command tmux attach-session -t "$FREE_SESSION"
-              else
-                  command tmux new-session
-              fi
-          else
+        # The tmux autostart itself lives in ohMyZsh.preLoaded, which runs
+        # before powerlevel10k's instant prompt replaces stdin/stdout. Only the
+        # greeter stays here, since it needs add-zsh-hook and runs inside tmux.
+        #
+        # Guarded: /etc/zshrc is read by root's shell too, and the xkcd greeter
+        # should not fire for root.
+        if [[ $UID != 0 ]] && [ -n "$TMUX" ]; then
               # Inside tmux, so the comic draws into a pane and survives rather
               # than being cleared by tmux starting up over it. `kitten icat`
               # reaches kitty through the multiplexer via `allow-passthrough`
@@ -144,7 +161,6 @@
                   _xkcd_greeter
               }
               add-zsh-hook precmd _xkcd_greeter_once
-          fi
         fi
 
         export MAMBA_ROOT_PREFIX="$HOME/micromamba"
