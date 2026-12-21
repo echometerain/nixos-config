@@ -85,12 +85,21 @@
               # slow, so the cache file's mtime rate-limits the network probe to
               # once every 30 minutes no matter how many panes get opened.
               #
+              # Deliberately NOT run here, but deferred to the first prompt via
+              # the hook below. p10k's instant prompt redraws the screen once
+              # zshrc finishes, and kitty graphics written during init do not
+              # survive that reflow: the comic's title still prints (it is just
+              # text) while the image vanishes and trailing output is truncated.
+              # POWERLEVEL9K_INSTANT_PROMPT=quiet, set in ohMyZsh.preLoaded,
+              # suppresses the warning p10k would otherwise print about console
+              # output during init, so this failure is completely silent.
+              _xkcd_greeter() {
               # Age of the cache in seconds; a missing file reads as epoch 0, so
               # it probes once and then arms itself below. Deliberately not
               # `find -newermt`: `find` here is bfs, which accepts only ISO 8601
               # timestamps and errors out on relative ones like '-30 minutes',
               # which silently disabled this rate limit entirely.
-              XKCD_AGE=$(( $(date +%s) - $(date -r ~/.last_xkcd +%s 2>/dev/null || echo 0) ))
+              local XKCD_AGE=$(( $(date +%s) - $(date -r ~/.last_xkcd +%s 2>/dev/null || echo 0) ))
               if [ ! -z "''${KITTY_PID+x}" ] && [ "$XKCD_AGE" -gt 1800 ]; then
                   # Arm the rate limit FIRST, before anything slow or fallible.
                   # The limit is this file's mtime, so a missing file disables
@@ -104,8 +113,8 @@
                   # pane during shell startup, so anything that blocks makes the
                   # terminal look dead until it gives up.
                   if [ "$(timeout 5 nmcli networking connectivity check 2>/dev/null)" = "full" ]; then
-                      XKCD_JSON="$(curl -s --max-time 5 https://xkcd.com/info.0.json)"
-                      NUM="$(echo $XKCD_JSON | jq -r '.num // empty' 2>/dev/null)"
+                      local XKCD_JSON="$(curl -s --max-time 5 https://xkcd.com/info.0.json)"
+                      local NUM="$(echo $XKCD_JSON | jq -r '.num // empty' 2>/dev/null)"
                       # Only trust a numeric id, so a failed fetch can never be
                       # written to the cache as a value that matches nothing.
                       if [[ "$NUM" == <-> ]] && [ "$(cat ~/.last_xkcd 2>/dev/null)" != "$NUM" ]; then
@@ -123,6 +132,18 @@
               else
                   fortune
               fi
+              }
+
+              # Run the greeter once, at the first prompt, after instant prompt
+              # has finished its redraw -- then unhook so later prompts in this
+              # pane are untouched.
+              autoload -Uz add-zsh-hook
+              _xkcd_greeter_once() {
+                  add-zsh-hook -d precmd _xkcd_greeter_once
+                  unfunction _xkcd_greeter_once
+                  _xkcd_greeter
+              }
+              add-zsh-hook precmd _xkcd_greeter_once
           fi
         fi
 
