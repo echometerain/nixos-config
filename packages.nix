@@ -171,6 +171,7 @@
       lazygit
       git-lfs
       git
+      github-desktop
       gh
       
       # Python
