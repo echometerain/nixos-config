@@ -157,6 +157,7 @@
       seer
       valgrind
       gcc14
+      vulkan-tools
       
       # Rust
       rustc
