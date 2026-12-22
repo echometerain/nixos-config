@@ -4,6 +4,7 @@
     libraries = with pkgs; [
 
       # libcxx
+      vulkan-loader 
       libpulseaudio
       stdenv.cc.cc
       # stdenv.cc.cc.lib
