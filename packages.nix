@@ -176,7 +176,7 @@
       
       # Python
       uv
-      pixi
+      inputs.newpkgs.legacyPackages."${stdenv.hostPlatform.system}".pixi
 
       # Text
       obsidian
