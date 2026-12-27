@@ -13,6 +13,7 @@
     ./nix-ld.nix
     ./services.nix
     inputs.home-manager.nixosModules.default
+    inputs.nixquery.nixosModules.default
     # inputs.musnix.nixosModules.musnix
   ];
 

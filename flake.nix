@@ -2,6 +2,7 @@
   description = "Nixos config flake";
 
   inputs = {
+    nixquery.url = "github:echometerain/nixquery";
     nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
     hyprland-qtutils.url = "github:hyprwm/hyprland-qtutils";
     zen-browser = {

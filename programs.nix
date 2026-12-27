@@ -253,5 +253,7 @@
     firefox = {
       enable = true;
     };
+
+    nixquery.enable = true;
   };
 }
