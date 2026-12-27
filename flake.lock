@@ -274,11 +274,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1798388231,
-        "narHash": "sha256-jIOE2RzHzQCpZgv0WojdjSJizfbk0DSLpIxVWIaLGNE=",
+        "lastModified": 1798401554,
+        "narHash": "sha256-TJ6q7Fyx/6jF0bQtG7lWF0kAbc0/muADPOOfgk3v3Tw=",
         "owner": "echometerain",
         "repo": "nixquery",
-        "rev": "d7bcf039ba09cdc025249ed544f8349ce5d19ebb",
+        "rev": "f4b27fdc79b85fe3ab8a8e3f6f7c19078828f28f",
         "type": "github"
       },
       "original": {
