@@ -130,6 +130,7 @@
       claude-code
       opencode
       tuner
+      livecaptions
 
       # Misc apps
       transmission_4-qt
